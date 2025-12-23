@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .model-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .model-info h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .metric {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .metric-label {
+            font-size: 0.8rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+        
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .result.churn {
+            background: #fee;
+            border: 2px solid #faa;
+        }
+        
+        .result.no-churn {
+            background: #efe;
+            border: 2px solid #afa;
+        }
+        
+        .result h3 {
+            margin-bottom: 10px;
+        }
+        
+        .probability {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .features {
+            margin-top: 15px;
+        }
+        
+        .feature-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            background: white;
+            margin: 5px 0;
+            border-radius: 3px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔮 Churn Prediction</h1>
+            <p>Vorhersage von Kundenabwanderung</p>
+        </div>
+        
+        {% if model_info %}
+        <div class="model-info">
+            <h3>📊 Aktives Modell: {{ model_info.name }}</h3>
+            <p>Trainiert am: {{ model_info.created_at|date:"d.m.Y H:i" }}</p>
+            
+            {% if model_info.metrics %}
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Accuracy</div>
+                    <div class="metric-value">{{ model_info.metrics.accuracy|floatformat:3 }}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">AUC</div>
+                    <div class="metric-value">{{ model_info.metrics.roc_auc|floatformat:3 }}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">F1-Score</div>
+                    <div class="metric-value">{{ model_info.metrics.f1_score|floatformat:3 }}</div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="model-info">
+            <h3>⚠️ Kein Modell verfügbar</h3>
+            <p>Bitte trainieren Sie zuerst ein Modell.</p>
+        </div>
+        {% endif %}
+        
+        <div class="content">
+            <form id="prediction-form">
+                {% csrf_token %}
+                
+                <h2 style="margin-bottom: 20px;">Kundendaten eingeben</h2>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tenure">Vertragsdauer (Monate)</label>
+                        <input type="number" id="tenure" name="tenure" min="0" value="12" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="MonthlyCharges">Monatliche Gebühren (€)</label>
+                        <input type="number" id="MonthlyCharges" name="MonthlyCharges" step="0.01" value="50.00" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="TotalCharges">Gesamtgebühren (€)</label>
+                        <input type="number" id="TotalCharges" name="TotalCharges" step="0.01" value="600.00" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="Contract">Vertragsart</label>
+                        <select id="Contract" name="Contract" required>
+                            <option value="Month-to-month">Monat-zu-Monat</option>
+                            <option value="One year">Ein Jahr</option>
+                            <option value="Two year">Zwei Jahre</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="PaymentMethod">Zahlungsmethode</label>
+                        <select id="PaymentMethod" name="PaymentMethod" required>
+                            <option value="Electronic check">Electronic Check</option>
+                            <option value="Mailed check">Mailed Check</option>
+                            <option value="Bank transfer">Bank Transfer</option>
+                            <option value="Credit card">Credit Card</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="InternetService">Internet Service</label>
+                        <select id="InternetService" name="InternetService" required>
+                            <option value="DSL">DSL</option>
+                            <option value="Fiber optic">Fiber Optic</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit">🚀 Vorhersage starten</button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Berechne Vorhersage...</p>
+            </div>
+            
+            <div class="error" id="error"></div>
+            
+            <div class="result" id="result">
+                <h3 id="result-title"></h3>
+                <div class="probability" id="result-probability"></div>
+                <p id="result-message"></p>
+                
+                <div class="features">
+                    <h4>Top Einflussfaktoren:</h4>
+                    <div id="feature-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('prediction-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Hide previous results and errors
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('loading').style.display = 'block';
+            
+            // Collect form data
+            const formData = new FormData(e.target);
+            const data = {};
+            for (let [key, value] of formData.entries()) {
+                if (key !== 'csrfmiddlewaretoken') {
+                    // Convert numbers
+                    if (!isNaN(value) && value !== '') {
+                        data[key] = parseFloat(value);
+                    } else {
+                        data[key] = value;
+                    }
+                }
+            }
+            
+            try {
+                // Call API
+                const response = await fetch('/mlapp/predict/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.error || 'Prediction failed');
+                }
+                
+                // Display results
+                displayResult(result);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('error').textContent = 'Fehler: ' + error.message;
+                document.getElementById('error').style.display = 'block';
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+        
+        function displayResult(result) {
+            const resultDiv = document.getElementById('result');
+            const isChurn = result.label === 'churn';
+            
+            resultDiv.className = 'result ' + (isChurn ? 'churn' : 'no-churn');
+            
+            document.getElementById('result-title').textContent = 
+                isChurn ? '⚠️ Churn-Risiko erkannt!' : '✅ Kunde bleibt voraussichtlich';
+            
+            document.getElementById('result-probability').textContent = 
+                (result.prediction_proba * 100).toFixed(1) + '%';
+            
+            document.getElementById('result-message').textContent = 
+                isChurn 
+                    ? 'Dieser Kunde hat ein hohes Abwanderungsrisiko. Retention-Maßnahmen empfohlen.'
+                    : 'Dieser Kunde hat ein niedriges Abwanderungsrisiko.';
+            
+            // Display top features
+            const featureList = document.getElementById('feature-list');
+            featureList.innerHTML = '';
+            
+            if (result.explainability && result.explainability.top_features) {
+                result.explainability.top_features.forEach(feature => {
+                    const featureItem = document.createElement('div');
+                    featureItem.className = 'feature-item';
+                    featureItem.innerHTML = `
+                        <span>${feature.feature}</span>
+                        <span>${feature.impact.toFixed(3)}</span>
+                    `;
+                    featureList.appendChild(featureItem);
+                });
+            }
+            
+            resultDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
